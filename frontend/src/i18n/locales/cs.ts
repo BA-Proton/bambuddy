@@ -3258,6 +3258,9 @@ export default {
     catalog: {
       spoolCatalog: 'Katalog cívek',
       spoolCatalogDescription: 'Hmotnosti prázdných cívek podle značky/typu. Používá se k automatickému dohledání hmotnosti při přidávání cívek.',
+      defaultCoreWeight: "Výchozí hmotnost prázdné cívky",
+      defaultCoreWeightDesc: "Nové cívky začínají s touto hmotností, pokud jejich značka nemá níže položku v katalogu.",
+      brandPlaceholder: "Značka (volitelné)",
       searchCatalog: 'Hledat v katalogu…',
       addNewEntry: 'Přidat novou položku',
       namePlaceholder: 'Název (např. Bambu Lab – Plastic)',
