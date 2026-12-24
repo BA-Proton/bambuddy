@@ -344,9 +344,9 @@ describe('SpoolFormModal last used values (#3619)', () => {
 
     it('is released as well after the weight picker was only looked at', async () => {
       await open();
-      // The picker selects the catalogue entry matching 200 g by itself: not a user's choice.
+      // A weight that equals a catalogue entry's does not link that entry: nothing was chosen.
       fireEvent.click(screen.getByText('Color & Cost'));
-      await screen.findByDisplayValue(/Cardboard/);
+      expect(await screen.findByPlaceholderText('Search spool weight...')).toHaveValue('');
       fireEvent.click(screen.getByText('Filament Info'));
       await pickFilament();
       submit();

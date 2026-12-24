@@ -43,7 +43,7 @@ import { printLabelsAfterSave as printSavedSpoolLabels } from '../utils/labelPri
 import { isLabelPrinterConfigured, useUiSettings } from '../hooks/useUiSettings';
 import { autoPrintRequests, loadAutoPrintLabel, saveAutoPrintLabel } from '../utils/labelPrint';
 import { useBrandCoreWeightDefault } from '../hooks/useBrandCoreWeightDefault';
-import { DEFAULT_CORE_WEIGHT_G } from '../utils/weight';
+import { DEFAULT_CORE_WEIGHT_G, type RememberedTare } from '../utils/weight';
 
 type TabId = 'filament' | 'appearance' | 'printers';
 
@@ -159,6 +159,7 @@ export function SpoolFormModal({
   // record, so a deleted one never reaches the request.
   const [lastApplied, setLastApplied] = useState<string | null>(null);
   const [pendingLast, setPendingLast] = useState<LastSpool | null>(null);
+  const [rememberedTare, setRememberedTare] = useState<RememberedTare | null>(null);
   // The chips came from memory and the user has not touched them: a create
   // saves them only when the backend's inheritance attached nothing.
   const [suppliersFromMemory, setSuppliersFromMemory] = useState(false);
@@ -619,6 +620,9 @@ export function SpoolFormModal({
         // An empty name still shows the hint, with a generic label.
         setLastApplied(last ? name : null);
         setPendingLast(last);
+        setRememberedTare(last?.core_weight !== undefined
+          ? { brand: last.brand ?? '', core_weight: last.core_weight, core_weight_catalog_id: last.core_weight_catalog_id ?? null }
+          : null);
         setKnownSuppliers(null);
         setSuppliersFromMemory(false);
         rememberedPresetFromDefault = last?.preset_from_default === true;
@@ -630,6 +634,7 @@ export function SpoolFormModal({
       if (spool || !isCreating) {
         setLastApplied(null);
         setPendingLast(null);
+        setRememberedTare(null);
       }
       // Reset on every open, not just the create path (#1905). The modal keeps
       // its state while closed, and the Quick Add toggle only renders in create
@@ -670,6 +675,7 @@ export function SpoolFormModal({
       // Closed: nothing remembered may linger into the next open or leak onto another form.
       setLastApplied(null);
       setPendingLast(null);
+      setRememberedTare(null);
       setSuppliersFromMemory(false);
       rememberedPresetRef.current = null;
       awaitingRemembered.current = null;
@@ -788,6 +794,7 @@ export function SpoolFormModal({
     setCoreWeightTouched(false);
     tareFromMemory.current = false;
     setPendingLast(null);
+    setRememberedTare(null);
     setLastApplied(null);
     presetFromDefault.current = false;
   };
@@ -1313,14 +1320,16 @@ export function SpoolFormModal({
   });
   const { data: settingsForForm } = useUiSettings({ enabled: isOpen });
 
-  // A new spool's empty weight follows its brand until the user sets one. An
-  // edit or copy keeps the spool's own, and Spoolman mode does not send an
+  // A new spool's empty weight follows its brand until the user sets one, or
+  // the remembered last spool's while the brand is still that spool's (#3619).
+  // An edit or copy keeps the spool's own, and Spoolman mode does not send an
   // untouched tare (#2908).
   useBrandCoreWeightDefault({
     enabled: isOpen && isCreating && !spoolmanMode && !coreWeightTouched,
     brand: formData.brand,
     catalog: spoolCatalog,
     fallback: settingsForForm?.default_core_weight ?? DEFAULT_CORE_WEIGHT_G,
+    remembered: rememberedTare,
     setFormData,
   });
 
